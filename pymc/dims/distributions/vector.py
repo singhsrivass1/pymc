@@ -118,6 +118,29 @@ class Dirichlet(VectorDimDistribution):
         return super().dist([a], core_dims=core_dims, **kwargs)
 
 
+class Multinomial(VectorDimDistribution):
+    """Counts of outcomes from independent categorical trials.
+
+    Parameters
+    ----------
+    n : xtensor_like
+        Number of trials, which may vary across batch dimensions.
+    p : xtensor_like
+        Category probabilities. Must sum to one along the core dimension.
+    core_dims : str
+        Name of the category dimension in `p`. The output retains this
+        dimension and the counts along it sum to `n`.
+    **kwargs
+        Other keyword arguments used to define the distribution.
+    """
+
+    xrv_op = ptxr.multinomial
+
+    @classmethod
+    def dist(cls, n, p, *, core_dims=None, **kwargs):
+        return super().dist([n, p], core_dims=core_dims, **kwargs)
+
+
 class MvNormal(VectorDimDistribution):
     """Multivariate Normal distribution.
 

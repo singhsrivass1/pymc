@@ -22,7 +22,7 @@ from pytensor.xtensor import as_xtensor
 import pymc.distributions as regular_distributions
 
 from pymc import Model
-from pymc.dims import Categorical, Dirichlet, MvNormal, ZeroSumNormal
+from pymc.dims import Categorical, Dirichlet, Multinomial, MvNormal, ZeroSumNormal
 from tests.dims.utils import assert_equivalent_logp_graph, assert_equivalent_random_graph
 
 pytestmark = pytest.mark.filterwarnings("error")
@@ -68,6 +68,28 @@ def test_dirichlet():
         model.compile_logp()(model.initial_point()),
         reference_model.compile_logp()(reference_model.initial_point()),
     )
+
+
+def test_multinomial():
+    coords = {"group": range(2), "category": range(3)}
+    n = pt.as_tensor([5, 8])
+    p = pt.as_tensor([[0.2, 0.3, 0.5], [0.4, 0.4, 0.2]])
+
+    with Model(coords=coords) as model:
+        counts = Multinomial(
+            "counts",
+            n=as_xtensor(n, dims=("group",)),
+            p=as_xtensor(p.T, dims=("category", "group")),
+            core_dims="category",
+            dims=("group", "category"),
+        )
+        assert counts.dims == ("group", "category")
+
+    with Model(coords=coords) as reference_model:
+        regular_distributions.Multinomial("counts", n=n, p=p)
+
+    assert_equivalent_random_graph(model, reference_model)
+    assert_equivalent_logp_graph(model, reference_model)
 
 
 def test_mvnormal():
